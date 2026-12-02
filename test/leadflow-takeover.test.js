@@ -24,3 +24,16 @@ test("human takeover persists, handles PN and LID, and allows other mapped conta
  assert.equal(state.set(phone,false),false);
  assert.equal(await state.blocked(sock,lid),false);
 });
+test("synced mute works without a profile and never erases manual takeover",async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"hina-mutes-"));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const state=createTakeover(path.join(dir,"takeover.json")),phone="628000000000",jid=phone+"@s.whatsapp.net";
+ state.replaceSyncedPhones([phone]);
+ assert.equal(await state.blocked({},jid),true);
+ state.set(phone,true);
+ state.replaceSyncedPhones([]);
+ assert.equal(await state.blocked({},jid),true);
+ state.set(phone,false);
+ assert.equal(await state.blocked({},jid),false);
+ assert.throws(()=>state.replaceSyncedPhones(["123"]),/Invalid synced phones/);
+});

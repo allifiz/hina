@@ -23,12 +23,17 @@ function startLeadFlowGateway({takeover, getSocket, isConnected, sendApprovedMes
     const received = Buffer.from(req.headers.authorization || "");
     const expected = Buffer.from("Bearer "+token);
     if (received.length !== expected.length || !timingSafeEqual(received,expected)) return reply(401,{error:"Unauthorized"});
-    if (req.method !== "POST" || !["/leadflow/takeover","/leadflow/send"].includes(req.url)) return reply(404,{error:"Not found"});
+    if (req.method !== "POST" || !["/leadflow/takeover","/leadflow/mute","/leadflow/send"].includes(req.url)) return reply(404,{error:"Not found"});
     try {
       let raw="";
       for await (const chunk of req) {raw+=chunk; if(Buffer.byteLength(raw)>16384){reply(413,{error:"Payload too large"});return;}}
       const body=JSON.parse(raw);
       if(!/^628\d{7,12}$/.test(body.phone||"")) return reply(400,{error:"Invalid phone"});
+      if(req.url==="/leadflow/mute"){
+        if(!["status","on","off"].includes(body.action))return reply(400,{error:"Invalid action"});
+        if(body.action==="status")return reply(200,{muted:takeover.status(body.phone),connected:isConnected()});
+        return reply(200,{muted:takeover.setSyncedPhone(body.phone,body.action==="on"),connected:isConnected()});
+      }
       if(req.url==="/leadflow/takeover"){
         if(!["status","on","off"].includes(body.action)) return reply(400,{error:"Invalid action"});
         if(body.action==="status") return reply(200,{takeover:takeover.status(body.phone),connected:isConnected()});
