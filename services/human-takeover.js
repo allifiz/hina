@@ -8,11 +8,22 @@ function normalizeJid(value) {
 
 function createTakeover(file) {
   let state = {};
+  let syncedPhones = new Set();
   try { state = JSON.parse(fs.readFileSync(file, "utf8")); }
   catch (e) { if (e.code !== "ENOENT") throw e; }
   if (!state || typeof state !== "object" || Array.isArray(state) || Object.entries(state).some(([p,a])=>!/^628\d{7,12}$/.test(p)||!Array.isArray(a)||!a.includes(p+"@s.whatsapp.net")||a.some(j=>normalizeJid(j)!==j))) throw Error("Invalid takeover state");
-  const ids = () => new Set(Object.values(state).flat());
-  const status = phone => Object.hasOwn(state, phone);
+  const ids = () => new Set([...Object.values(state).flat(), ...[...syncedPhones].map(phone=>phone+"@s.whatsapp.net")]);
+  const status = phone => Object.hasOwn(state, phone) || syncedPhones.has(phone);
+  const setSyncedPhone = (phone, enabled) => {
+    if (!/^628\d{7,12}$/.test(phone)) throw Error("Invalid mobile number");
+    syncedPhones = new Set(syncedPhones);
+    if(enabled) syncedPhones.add(phone); else syncedPhones.delete(phone);
+    return status(phone);
+  };
+  const replaceSyncedPhones = phones => {
+    if(!Array.isArray(phones)||phones.some(phone=>!/^628\d{7,12}$/.test(phone)))throw Error("Invalid synced phones");
+    syncedPhones = new Set(phones);
+  };
   function set(phone, enabled, aliases = []) {
     if (!/^628\d{7,12}$/.test(phone)) throw Error("Invalid mobile number");
     const next = {...state};
@@ -34,7 +45,7 @@ function createTakeover(file) {
     const remember = (phoneJid, lidJid) => {
       if(!phoneJid||!lidJid)return;
       const phone = phoneJid.split("@")[0];
-      if(status(phone)&&!state[phone].includes(lidJid)){
+      if(Object.hasOwn(state,phone)&&!state[phone].includes(lidJid)){
         try{set(phone,true,[lidJid]);}catch{}
       }
     };
@@ -46,10 +57,10 @@ function createTakeover(file) {
         if (pn) {const hit=ids().has(pn)||ids().has(lid);if(hit)remember(pn,lid);return hit;}
       } catch {}
       // Never let an unresolved LID bypass a takeover. Other known PN contacts work normally.
-      return Object.values(state).some(list=>!list.some(j=>j.endsWith("@lid")));
+      return syncedPhones.size>0 || Object.values(state).some(list=>!list.some(j=>j.endsWith("@lid")));
     }
     return false;
   }
-  return {set, status, blocked};
+  return {set, status, blocked, setSyncedPhone, replaceSyncedPhones};
 }
 module.exports = {createTakeover, normalizeJid};

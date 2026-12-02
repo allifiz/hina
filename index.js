@@ -3,6 +3,7 @@ const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLat
 const qrcode = require("qrcode-terminal");
 const {createTakeover} = require("./services/human-takeover");
 const {startLeadFlowGateway} = require("./services/leadflow-gateway");
+const {createMuteSync} = require("./services/leadflow-mute-sync");
 
 // Config & Services
 const { MAX_HISTORY, QWEN_API_KEY } = require("./config");
@@ -86,6 +87,7 @@ let activeSocket = null;
 let socketConnected = false;
 let leadFlowRawSend = null;
 const takeover = createTakeover(process.env.LEADFLOW_TAKEOVER_FILE || "./store/leadflow-takeover.json");
+let muteSyncReady = !process.env.LEADFLOW_GATEWAY_TOKEN;
 let reconnectTimer = null;
 let reconnectAttempts = 0;
 
@@ -145,6 +147,7 @@ async function connectToWhatsApp() {
   const originalSend = sock.sendMessage.bind(sock);
   leadFlowRawSend = originalSend;
   sock.sendMessage = async (jid, ...args) => {
+    if (!muteSyncReady) throw Error("LeadFlow mute sync pending");
     if (await takeover.blocked(sock, jid)) throw Error("Human takeover active");
     return originalSend(jid, ...args);
   };
@@ -192,6 +195,7 @@ async function connectToWhatsApp() {
     if (!msg?.message || msg.key.fromMe || msg.key.remoteJid?.endsWith("@g.us")) return;
 
     const sender = msg.key.remoteJid;
+    if (!muteSyncReady) return;
     if (await takeover.blocked(sock, sender, msg.key.remoteJidAlt)) return;
     const textFromMessage = getTextFromMessage(msg.message);
     const mediaDescriptor = getMediaDescriptor(msg.message);
@@ -685,7 +689,7 @@ async function connectToWhatsApp() {
       recordExpression(profile, cleanReply);
       appendChatMessage(sender, "assistant", cleanReply);
     } catch (error) {
-      if (error.message === "Human takeover active" || await takeover.blocked(sock, sender, msg.key.remoteJidAlt)) return;
+      if (error.message === "Human takeover active" || error.message === "LeadFlow mute sync pending" || !muteSyncReady || await takeover.blocked(sock, sender, msg.key.remoteJidAlt)) return;
       console.error("Terjadi kesalahan API:", error.message || error);
       await replyText(sock, sender, "ih, kok tiba-tiba lemot ya... aku lagi error nih kak >w< bentar lagi coba lagi ya...");
     } finally {
@@ -705,7 +709,12 @@ startLeadFlowGateway({
 startLifeSimulation();
 startLearningScheduler({getState:getLifeState,save:saveLifeState});
 reminders = getReminders();
-connectToWhatsApp().catch((error) => {
+const muteSync = process.env.LEADFLOW_GATEWAY_TOKEN ? createMuteSync({takeover,token:process.env.LEADFLOW_GATEWAY_TOKEN,onReady:()=>{muteSyncReady=true;}}) : null;
+if(muteSync)muteSync.start();
+(async()=>{
+  if(muteSync)try{await muteSync.pull();}catch(e){console.warn("[LeadFlow mute sync] Hina stays silent until the first successful sync:",e.message);}
+  await connectToWhatsApp();
+})().catch((error) => {
   console.error("[Connection] Initial connection failed:", error.message || error);
   scheduleReconnect("initial connection failed");
 });
