@@ -1,3 +1,5 @@
+// Load .env before anything reads process.env (BOT_PLATFORM, TELEGRAM_BOT_TOKEN, ...).
+require("dotenv").config({ quiet: true });
 const { Boom } = require("@hapi/boom");
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require("@whiskeysockets/baileys");
 const qrcode = require("qrcode-terminal");

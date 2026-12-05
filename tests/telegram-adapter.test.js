@@ -130,3 +130,10 @@ test("index.js routes service messages to the chat's own platform", () => {
   assert.match(content, /isTelegramJid\(jid\) \? "telegram" : "whatsapp"/);
   assert.match(content, /PLATFORMS\.map\(\(platform\) =>/);
 });
+
+test("index.js loads .env before reading BOT_PLATFORM", () => {
+  const content = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "index.js"), "utf8");
+  const dotenvAt = content.indexOf('require("dotenv").config(');
+  assert.ok(dotenvAt >= 0, "index.js must load dotenv itself");
+  assert.ok(dotenvAt < content.indexOf("process.env.BOT_PLATFORM"));
+});
