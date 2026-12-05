@@ -422,7 +422,7 @@ async function connectToWhatsApp() {
         const level = adultProfile.flirtLevel || 0;
         await replyText(sock, sender,
           enabled
-            ? `mode dewasa owner aktif (level ${level}/3). aku bisa lebih manja, blak-blakan, dan menggoda tanpa adegan grafis. /adult off untuk matikan.`
+            ? `mode dewasa owner aktif (level ${level}/3). aku bisa lebih manja, blak-blakan, dan menggoda dengan adegan grafis. /adult off untuk matikan.`
             : "mode dewasa owner nonaktif. /adult on untuk menyalakan.");
         return;
       }
