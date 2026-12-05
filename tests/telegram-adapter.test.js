@@ -153,3 +153,14 @@ test("roleplay replies go out as Telegram HTML italics, with plain-text fallback
   sock.ev.on("connection.update", () => {});
   sock.end();
 });
+
+test("Telegram italic formatting from the user becomes *narration*", () => {
+  const { italicEntitiesToNarration } = require("../services/telegram-adapter");
+  const text = "meluk kamu lagi masak apa?";
+  assert.equal(italicEntitiesToNarration(text, [{ type: "italic", offset: 0, length: 10 }]), "*meluk kamu* lagi masak apa?");
+  assert.equal(italicEntitiesToNarration("halo 😘 senyum", [{ type: "italic", offset: 8, length: 6 }]), "halo 😘 *senyum*");
+  assert.equal(italicEntitiesToNarration("tebal", [{ type: "bold", offset: 0, length: 5 }]), "tebal");
+  const msg = updateToBaileysMessage({ message: { chat: { id: 1, type: "private" }, from: {}, message_id: 1, date: 1,
+    text: "peluk hai", entities: [{ type: "italic", offset: 0, length: 5 }] } });
+  assert.equal(msg.message.conversation, "*peluk* hai");
+});

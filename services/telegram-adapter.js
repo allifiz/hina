@@ -51,17 +51,37 @@ class TelegramApiError extends Error {
   }
 }
 
+// Telegram's own italic formatting arrives as entities, not markup. Turn italic
+// spans into *...* so Hina reads them as the user's roleplay narration.
+function italicEntitiesToNarration(text, entities) {
+  const value = String(text || "");
+  const spans = (Array.isArray(entities) ? entities : [])
+    .filter((e) => e && e.type === "italic" && e.length > 0)
+    .sort((a, b) => b.offset - a.offset);
+  let result = value;
+  for (const { offset, length } of spans) {
+    // Offsets are UTF-16 code units, the same unit JS strings use.
+    const inner = result.slice(offset, offset + length);
+    const trimmed = inner.trim();
+    if (!trimmed || trimmed.includes("\n")) continue;
+    const lead = inner.slice(0, inner.indexOf(trimmed));
+    const tail = inner.slice(lead.length + trimmed.length);
+    result = result.slice(0, offset) + lead + "*" + trimmed + "*" + tail + result.slice(offset + length);
+  }
+  return result;
+}
+
 // Converts a Telegram update into the Baileys message shape index.js reads.
 function updateToBaileysMessage(update) {
   const m = update?.message;
   if (!m || !m.chat) return null;
   const from = m.from || {};
   const pushName = [from.first_name, from.last_name].filter(Boolean).join(" ") || from.username || "";
-  const caption = m.caption || "";
+  const caption = italicEntitiesToNarration(m.caption || "", m.caption_entities);
   let message = null;
 
   if (typeof m.text === "string") {
-    message = { conversation: m.text };
+    message = { conversation: italicEntitiesToNarration(m.text, m.entities) };
   } else if (Array.isArray(m.photo) && m.photo.length) {
     const largest = m.photo[m.photo.length - 1];
     message = { imageMessage: { caption, mimetype: "image/jpeg", telegramFileId: largest.file_id } };
@@ -248,6 +268,7 @@ function createTelegramSocket({ token, pollTimeoutSec = 50, dropPendingUpdates =
 module.exports = {
   createTelegramSocket,
   updateToBaileysMessage,
+  italicEntitiesToNarration,
   splitText,
   toTelegramJid,
   isTelegramJid,
