@@ -211,7 +211,9 @@ function cleanBotReply(reply) {
     .replace(/\p{Extended_Pictographic}/gu, "")
     .replace(/^"|"$/g, "")
     .replace(/\*\*(.*?)\*\*/g, "$1")
-    .replace(/\s{2,}/g, " ")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]*\n[ \t]*/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 
   return cleaned || "eh, bentar. aku tadi malah kepanjangan mikir. coba ulang sedikit?";

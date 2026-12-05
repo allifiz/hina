@@ -1,6 +1,8 @@
 const { sleep } = require("../utils");
 const { synthesizeVoiceWithQwen, convertAudioBufferToOpus } = require("../services/media");
 const { getReadableError } = require("../utils");
+const { toWhatsApp, stripNarration, extractNarration } = require("../services/roleplay-format");
+const { isTelegramJid } = require("../services/telegram-adapter");
 
 function humanTypingDelay(text) {
   return 0;
@@ -37,13 +39,25 @@ function startTyping(sock, chatId, mode = "composing") {
 
 async function replyText(sock, chatId, text) {
   await sleep(humanTypingDelay(text));
-  await sock.sendMessage(chatId, {
-    text,
-  });
+  // Narration in *...* is shown in italics: Telegram renders it via HTML,
+  // WhatsApp uses its own _italic_ markup.
+  if (isTelegramJid(chatId)) {
+    await sock.sendMessage(chatId, { text, roleplay: true });
+  } else {
+    await sock.sendMessage(chatId, { text: toWhatsApp(text) });
+  }
 }
 
 async function sendVoiceReply(sock, chatId, text) {
-  const originalAudioAsset = await synthesizeVoiceWithQwen(text);
+  // Only the spoken words go to TTS; narration is sent as italic text first.
+  const spoken = stripNarration(text);
+  if (!spoken) {
+    await replyText(sock, chatId, text);
+    return "text";
+  }
+  const narration = extractNarration(text);
+  if (narration) await replyText(sock, chatId, narration);
+  const originalAudioAsset = await synthesizeVoiceWithQwen(spoken);
   let audioAsset = originalAudioAsset;
   if (audioAsset.mimetype !== "audio/ogg") {
     try {

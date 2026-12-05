@@ -8,6 +8,7 @@
 // with WhatsApp JIDs (@s.whatsapp.net / @lid) stored in the same database.
 
 const { EventEmitter } = require("node:events");
+const { toTelegramHtml } = require("./roleplay-format");
 
 const JID_SUFFIX = "@telegram";
 const API_BASE = "https://api.telegram.org";
@@ -158,7 +159,17 @@ function createTelegramSocket({ token, pollTimeoutSec = 50, dropPendingUpdates =
       let last;
       for (const part of splitText(content.text)) {
         if (!part.trim()) continue;
-        last = await call("sendMessage", { chat_id, text: part });
+        if (!content.roleplay) {
+          last = await call("sendMessage", { chat_id, text: part });
+          continue;
+        }
+        try {
+          last = await call("sendMessage", { chat_id, text: toTelegramHtml(part), parse_mode: "HTML" });
+        } catch (error) {
+          // Malformed markup must never lose the reply: resend as plain text.
+          if (error.status !== 400) throw error;
+          last = await call("sendMessage", { chat_id, text: part });
+        }
       }
       return last;
     }

@@ -137,3 +137,19 @@ test("index.js loads .env before reading BOT_PLATFORM", () => {
   assert.ok(dotenvAt >= 0, "index.js must load dotenv itself");
   assert.ok(dotenvAt < content.indexOf("process.env.BOT_PLATFORM"));
 });
+
+test("roleplay replies go out as Telegram HTML italics, with plain-text fallback", async () => {
+  let failOnce = true;
+  const { impl, calls } = fakeFetch({ getMe: () => ({}), getUpdates: () => new Promise(() => {}),
+    sendMessage: (body) => (body.parse_mode && body.text.includes("rusak") && failOnce ? (failOnce = false, { __error: 400 }) : true) });
+  const sock = createTelegramSocket({ token: "T", fetchImpl: impl });
+  await sock.sendMessage("42@telegram", { text: "*peluk*\nhai <3", roleplay: true });
+  const html = calls.filter((c) => c.method === "sendMessage")[0].body;
+  assert.equal(html.parse_mode, "HTML");
+  assert.equal(html.text, "<i>peluk</i>\nhai &lt;3");
+  await sock.sendMessage("42@telegram", { text: "*rusak*", roleplay: true });
+  const last = calls.filter((c) => c.method === "sendMessage").pop().body;
+  assert.deepEqual(last, { chat_id: "42", text: "*rusak*" });
+  sock.ev.on("connection.update", () => {});
+  sock.end();
+});
