@@ -17,9 +17,9 @@ test("WhatsApp reconnect uses bounded exponential delay", () => {
 
 test("reconnect handler guards old sockets, restores backoff on open and keeps service socket fresh", () => {
   const content = fs.readFileSync(path.join(__dirname, "..", "index.js"), "utf8");
-  assert.match(content, /if \(sock !== activeSocket\) return/);
-  assert.match(content, /scheduleReconnect\("WhatsApp disconnected"/);
-  assert.match(content, /reconnectAttempts = 0/);
+  assert.match(content, /if \(sock !== conn\.socket\) return/);
+  assert.match(content, /scheduleReconnect\(platform, "WhatsApp disconnected"/);
+  assert.match(content, /conn\.reconnectAttempts = 0/);
   assert.match(content, /startReminderService\(serviceSocket,/);
   assert.match(content, /startProactiveMessaging\(serviceSocket,/);
   assert.doesNotMatch(content, /if \(statusCode !== DisconnectReason\.loggedOut\) connectToWhatsApp\(\)/);

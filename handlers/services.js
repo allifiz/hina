@@ -91,7 +91,11 @@ function getTargetJidFromRaw(raw = "") {
 
   const cleaned = value.replace(/^@/, "").trim();
   if (cleaned.includes("@")) return cleaned.toLowerCase();
-  if (/^\d+$/.test(cleaned)) return String(process.env.BOT_PLATFORM || "").trim().toLowerCase() === "telegram" ? `${cleaned}@telegram` : `${cleaned}@lid`;
+  if (/^\d+$/.test(cleaned)) {
+    // Bare digits mean a WhatsApp LID while WhatsApp runs; use "123@telegram" to target Telegram then.
+    const platforms = require("../services/platforms").parsePlatforms(process.env.BOT_PLATFORM);
+    return platforms.includes("whatsapp") ? `${cleaned}@lid` : `${cleaned}@telegram`;
+  }
   return null;
 }
 

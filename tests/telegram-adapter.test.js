@@ -114,3 +114,19 @@ test("Telegram owner is matched only by OWNER_TELEGRAM_ID", () => {
   const out = require("node:child_process").execFileSync(process.execPath, ["-e", code], { cwd: require("node:path").join(__dirname, ".."), env: { PATH: process.env.PATH } }).toString().trim();
   assert.deepEqual(JSON.parse(out.split("\n").pop()), [true, false, true, true]);
 });
+
+test("BOT_PLATFORM can enable WhatsApp, Telegram or both", () => {
+  const { parsePlatforms } = require("../services/platforms");
+  assert.deepEqual(parsePlatforms(""), ["whatsapp"]);
+  assert.deepEqual(parsePlatforms("telegram"), ["telegram"]);
+  assert.deepEqual(parsePlatforms("whatsapp,telegram"), ["whatsapp", "telegram"]);
+  assert.deepEqual(parsePlatforms("telegram, wa"), ["whatsapp", "telegram"]);
+  assert.deepEqual(parsePlatforms("both"), ["whatsapp", "telegram"]);
+  assert.deepEqual(parsePlatforms("discord"), ["whatsapp"]);
+});
+
+test("index.js routes service messages to the chat's own platform", () => {
+  const content = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "index.js"), "utf8");
+  assert.match(content, /isTelegramJid\(jid\) \? "telegram" : "whatsapp"/);
+  assert.match(content, /PLATFORMS\.map\(\(platform\) =>/);
+});
