@@ -156,7 +156,8 @@ test("full persona and the adult block reach the model, with the adult block las
   const prompt = composeCognitiveContext({ adult, persona, life: "l".repeat(20000), chatMemory: "m".repeat(5000) });
   assert.match(prompt, /FORMAT ROLEPLAY/);
   assert.match(prompt, /FORMAT OUTPUT/);
-  assert.ok(prompt.trimEnd().endsWith(adult.trimEnd()), "adult block must close the prompt");
+  const { MOOD_REMINDER } = require("../services/unified-cognition");
+  assert.ok(prompt.trimEnd().endsWith(adult.trimEnd() + "\n\n" + MOOD_REMINDER), "adult block, then the mood reminder, close the prompt");
   assert.doesNotMatch(prompt.slice(0, prompt.indexOf("MODE DEWASA KHUSUS")), /bagian konteks dipersingkat\][\s\S]*PERAN UTAMA/);
 });
 

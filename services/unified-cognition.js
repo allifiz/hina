@@ -17,6 +17,7 @@ function cognitionDecision({userText="",userEmotion="netral",relationshipState={
   social:socialDecision({userText,userEmotion,intent,relationshipState}),
  };
 }
+const MOOD_REMINDER="PENGINGAT FORMAT: setiap balasan, termasuk adegan panjang, tetap diakhiri tepat satu tag [mood:NAMA_MOOD] (ceria, senang, marah, sedih, cemburu, malu, mengantuk, biasa, kesal, penasaran).";
 function composeCognitiveContext({adult="",persona="",temporal="",life="",emotion="",expression="",
  language="",chatMemory="",episodes="",research="",conversation="",hasResearch=false,userText="",userEmotion="netral",
  relationshipState={},intent=""}={}){
@@ -51,7 +52,8 @@ function composeCognitiveContext({adult="",persona="",temporal="",life="",emotio
  ];
  // The adult-scene block goes last (models weigh the end of the prompt most)
  // and its space is reserved so other pieces can never squeeze it out.
- const adultBlock=adult?"\n\n"+String(adult).slice(0,5000):"";
+ // The mood tag rule is repeated after it, or models drop the tag in long scenes.
+ const adultBlock=adult?"\n\n"+String(adult).slice(0,5000)+"\n\n"+MOOD_REMINDER:"";
  let remaining=MAX_CONTEXT-adultBlock.length,output="";
  for(const [name,content,cap] of pieces){
   if(remaining<70)break;
@@ -66,4 +68,4 @@ function composeCognitiveContext({adult="",persona="",temporal="",life="",emotio
  }
  return (output+adultBlock).trim();
 }
-module.exports={MAX_CONTEXT,cognitionDecision,composeCognitiveContext};
+module.exports={MOOD_REMINDER,MAX_CONTEXT,cognitionDecision,composeCognitiveContext};
