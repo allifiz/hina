@@ -168,6 +168,14 @@ function extractMoodAndCleanReply(text) {
       mood: normalize(match[2]),
       reply: match[1].trim(),
     };
+  // Roleplay replies often put narration after the tag ("...[mood:senang]\n*senyum*").
+  // Accept a tag anywhere: the last valid one wins and every tag is removed.
+  const anywhere = [...raw.matchAll(/\[mood:\s*([a-z]+)\s*\]/gi)].map((m) => normalize(m[1])).filter((m) => VALID_MOODS.includes(m));
+  if (anywhere.length)
+    return {
+      mood: anywhere[anywhere.length - 1],
+      reply: raw.replace(/[ \t]*\[mood:\s*[a-z]+\s*\][ \t]*/gi, " ").replace(/[ \t]*\n[ \t]*/g, "\n").replace(/ {2,}/g, " ").trim(),
+    };
   return {
     mood: "biasa",
     moodMissing: true,

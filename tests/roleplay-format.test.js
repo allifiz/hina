@@ -40,3 +40,13 @@ test("owner gets the wife roleplay; other contacts never see the owner's name", 
   assert.doesNotMatch(other, /ISTRI dari/);
   assert.match(other, /FORMAT ROLEPLAY/);
 });
+
+test("mood tag is read even when narration follows it", () => {
+  const { extractMoodAndCleanReply } = require("../utils");
+  const r = extractMoodAndCleanReply("iya sayang, sini. [mood:senang]\n*senyum kecil sambil narik tangan kamu*");
+  assert.equal(r.mood, "senang");
+  assert.equal(r.moodMissing, undefined);
+  assert.equal(r.reply, "iya sayang, sini.\n*senyum kecil sambil narik tangan kamu*");
+  assert.equal(extractMoodAndCleanReply("*peluk* [mood:malu] hehe").mood, "malu");
+  assert.equal(extractMoodAndCleanReply("tanpa tag").moodMissing, true);
+});
