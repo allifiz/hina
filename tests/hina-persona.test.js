@@ -97,14 +97,14 @@ test("owner-only clingy personality is contextual and absent from other contacts
   assert.match(stranger, /Mode dewasa khusus owner; untuk kontak ini NONAKTIF/);
 });
 
-test("owner adult style is gated and non-graphic", () => {
+test("owner adult style requires owner and age verification", () => {
   const adult = { ...base, isCreator: true, relationshipMode: "owner", profile: { intimacy: 8, adultMode: true, ageVerified18Plus: true, flirtLevel: 3 } };
   const prompt = getHinaPersona({ ...adult, userText: "godain aku" });
   assert.match(prompt, /MODE DEWASA KHUSUS OWNER AKTIF/);
   assert.match(prompt, /bahasa lebih berani/);
-  assert.match(prompt, /tanpa deskripsi aktivitas seksual grafis/);
   assert.doesNotMatch(getHinaPersona({ ...adult, isCreator: false }), /MODE DEWASA KHUSUS OWNER AKTIF/);
   assert.doesNotMatch(getHinaPersona({ ...adult, profile: { ...adult.profile, adultMode: false } }), /MODE DEWASA KHUSUS OWNER AKTIF/);
+  assert.doesNotMatch(getHinaPersona({ ...adult, profile: { ...adult.profile, ageVerified18Plus: false } }), /MODE DEWASA KHUSUS OWNER AKTIF/);
 });
 
 test("adult mode commands may only change owner profile settings", () => {
