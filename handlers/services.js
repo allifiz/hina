@@ -91,7 +91,7 @@ function getTargetJidFromRaw(raw = "") {
 
   const cleaned = value.replace(/^@/, "").trim();
   if (cleaned.includes("@")) return cleaned.toLowerCase();
-  if (/^\d+$/.test(cleaned)) return `${cleaned}@lid`;
+  if (/^\d+$/.test(cleaned)) return String(process.env.BOT_PLATFORM || "").trim().toLowerCase() === "telegram" ? `${cleaned}@telegram` : `${cleaned}@lid`;
   return null;
 }
 

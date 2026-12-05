@@ -57,6 +57,9 @@ const PARTNER_NUMBER = normalizeNumber(getEnvValue("PARTNER_NUMBER") || "6285159
 const PARTNER_NAME = getEnvValue("PARTNER_NAME") || "Sinta";
 const OWNER_LID = getEnvValue("OWNER_LID") || "124197653196846@lid";
 const PARTNER_LID = getEnvValue("PARTNER_LID") || "236549719511070@lid";
+// Telegram numeric user ids (get yours from @userinfobot). Used when BOT_PLATFORM=telegram.
+const OWNER_TELEGRAM_ID = getEnvValue("OWNER_TELEGRAM_ID").replace(/\D/g, "");
+const PARTNER_TELEGRAM_ID = getEnvValue("PARTNER_TELEGRAM_ID").replace(/\D/g, "");
 
 // System settings
 const DB_FILE = getEnvValue("DB_FILE") || "./database.json";
@@ -165,6 +168,8 @@ module.exports = {
   PARTNER_NAME,
   OWNER_LID,
   PARTNER_LID,
+  OWNER_TELEGRAM_ID,
+  PARTNER_TELEGRAM_ID,
   // System settings
   DB_FILE,
   FFMPEG_PATH,

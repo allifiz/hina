@@ -78,7 +78,12 @@ async function convertAudioBufferToOpus(audioAsset) {
   }
 }
 
-async function downloadBaileysMedia(messageNode, mediaType) {
+async function downloadBaileysMedia(messageNode, mediaType, sock) {
+  // Telegram adapter messages carry a file id instead of WhatsApp media keys.
+  if (messageNode?.telegramFileId) {
+    if (!sock?.downloadFile) throw new Error("Socket Telegram tidak tersedia untuk download media");
+    return sock.downloadFile(messageNode.telegramFileId);
+  }
   const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
   const stream = await downloadContentFromMessage(messageNode, mediaType);
   const chunks = [];

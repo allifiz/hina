@@ -122,14 +122,14 @@ function buildRecallContext(history, notes, query, recentCount = 10, limit = 3) 
 
 
 function isPrivilegedUser(sender, extractNumberFromJid) {
-  const number = extractNumberFromJid(sender);
-  return number === OWNER_NUMBER || number === PARTNER_NUMBER;
+  const { isOwner, isPartner } = require("../utils");
+  return isOwner(sender) || isPartner(sender);
 }
 
 function getUserProfile(sender, fallbackName, extractNumberFromJid, isOwner) {
   if (!userProfiles.has(sender)) {
     userProfiles.set(sender, {
-      name: isOwner(sender) ? OWNER_NAME : extractNumberFromJid(sender) === PARTNER_NUMBER ? PARTNER_NAME : fallbackName || null,
+      name: isOwner(sender) ? OWNER_NAME : require("../utils").isPartner(sender) ? PARTNER_NAME : fallbackName || null,
       messageCount: 0,
       intimacy: isPrivilegedUser(sender, extractNumberFromJid) ? 8 : 1,
       lastEmotion: "netral",

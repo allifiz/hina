@@ -43,7 +43,7 @@ function getInstantReply(text, userName) {
 
 function getRelationshipMode(sender, profile, isOwner, extractNumberFromJid) {
   if (isOwner(sender)) return "owner";
-  if (extractNumberFromJid(sender) === require("../config").PARTNER_NUMBER) return "owner_inner_circle";
+  if (require("../utils").isPartner(sender)) return "owner_inner_circle";
   if (profile.messageCount < 5) return "new_user";
   if (profile.intimacy >= 7) return "close_user";
   return "regular_user";

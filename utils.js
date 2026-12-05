@@ -1,4 +1,4 @@
-const { OWNER_NUMBER, PARTNER_NUMBER, OWNER_NAME, PARTNER_NAME, OWNER_LID, PARTNER_LID, VALID_MOODS } = require("./config");
+const { OWNER_NUMBER, PARTNER_NUMBER, OWNER_NAME, PARTNER_NAME, OWNER_LID, PARTNER_LID, OWNER_TELEGRAM_ID, PARTNER_TELEGRAM_ID, VALID_MOODS } = require("./config");
 const { stripInternalPreamble } = require("./services/output-guard");
 
 function extractNumberFromJid(jid) {
@@ -10,7 +10,14 @@ function normalizeJid(jid = "") {
   return String(jid).trim().toLowerCase();
 }
 
+// Telegram chats use "<user_id>@telegram"; only the configured Telegram id
+// may match, never a WhatsApp number that happens to share the same digits.
+function isTelegramSender(sender) {
+  return normalizeJid(sender).endsWith("@telegram");
+}
+
 function isOwner(sender) {
+  if (isTelegramSender(sender)) return !!OWNER_TELEGRAM_ID && extractNumberFromJid(sender) === OWNER_TELEGRAM_ID;
   const jid = normalizeJid(sender);
   const number = extractNumberFromJid(sender);
 
@@ -18,6 +25,7 @@ function isOwner(sender) {
 }
 
 function isPartner(sender) {
+  if (isTelegramSender(sender)) return !!PARTNER_TELEGRAM_ID && extractNumberFromJid(sender) === PARTNER_TELEGRAM_ID;
   const jid = normalizeJid(sender);
   const number = extractNumberFromJid(sender);
 

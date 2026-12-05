@@ -1,6 +1,11 @@
 const { Boom } = require("@hapi/boom");
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require("@whiskeysockets/baileys");
 const qrcode = require("qrcode-terminal");
+const { createTelegramSocket } = require("./services/telegram-adapter");
+
+// BOT_PLATFORM=telegram runs Hina as a Telegram bot; anything else keeps WhatsApp (Baileys).
+const PLATFORM = String(process.env.BOT_PLATFORM || "whatsapp").trim().toLowerCase() === "telegram" ? "telegram" : "whatsapp";
+const PLATFORM_LABEL = PLATFORM === "telegram" ? "Telegram" : "WhatsApp";
 const {createTakeover} = require("./services/human-takeover");
 const {startLeadFlowGateway} = require("./services/leadflow-gateway");
 const {createMuteSync} = require("./services/leadflow-mute-sync");
@@ -94,7 +99,7 @@ let reconnectAttempts = 0;
 // Timer callbacks must always use the current socket after a WhatsApp reconnect.
 const serviceSocket = {
   sendMessage: (...args) => {
-    if (!activeSocket) throw new Error("WhatsApp sedang tidak terkoneksi");
+    if (!activeSocket) throw new Error(`${PLATFORM_LABEL} sedang tidak terkoneksi`);
     return activeSocket.sendMessage(...args);
   },
 };
@@ -105,7 +110,7 @@ function scheduleReconnect(reason = "connection closed") {
   console.warn(`[Connection] ${reason}. Coba sambung lagi dalam ${Math.round(delay / 1000)} detik.`);
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
-    connectToWhatsApp().catch((error) => {
+    connectToPlatform().catch((error) => {
       console.error("[Connection] Gagal membuat koneksi baru:", error.message || error);
       scheduleReconnect("startup failed");
     });
@@ -113,8 +118,7 @@ function scheduleReconnect(reason = "connection closed") {
 }
 
 function isPrivilegedSender(sender) {
-  const number = extractNumberFromJid(sender);
-  return isOwner(sender) || number === require("./config").PARTNER_NUMBER;
+  return isOwner(sender) || require("./utils").isPartner(sender);
 }
 
 function getMoodForRelationship(currentMood, relationshipState) {
@@ -122,6 +126,21 @@ function getMoodForRelationship(currentMood, relationshipState) {
   if (stage === "heated") return "marah";
   if (stage === "cold" || stage === "annoyed") return "kesal";
   return currentMood;
+}
+
+function createPlatformSocket() {
+  return createTelegramSocket({
+    token: String(process.env.TELEGRAM_BOT_TOKEN || "").trim(),
+    dropPendingUpdates: String(process.env.TELEGRAM_DROP_PENDING_UPDATES || "").trim().toLowerCase() === "true",
+  });
+}
+
+function connectToPlatform() {
+  return PLATFORM === "telegram" ? connectToTelegram() : connectToWhatsApp();
+}
+
+async function connectToTelegram() {
+  return attachSocket(createPlatformSocket(), null);
 }
 
 async function connectToWhatsApp() {
@@ -140,7 +159,11 @@ async function connectToWhatsApp() {
     // Baileys HistorySyncType.FULL = 2.
     shouldSyncHistoryMessage: ({ syncType }) => syncType !== 2,
   });
+  return attachSocket(sock, saveCreds);
+}
 
+// Shared by WhatsApp (Baileys) and Telegram (Baileys-compatible adapter).
+function attachSocket(sock, saveCreds) {
   activeSocket = sock;
   socketConnected = false;
   // Final guard also covers reminders, proactive messages and replies already in flight.
@@ -151,7 +174,7 @@ async function connectToWhatsApp() {
     if (await takeover.blocked(sock, jid)) throw Error("Human takeover active");
     return originalSend(jid, ...args);
   };
-  sock.ev.on("creds.update", saveCreds);
+  if (saveCreds) sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", async (update) => {
     // Ignore late close/open events belonging to an old socket.
@@ -165,6 +188,15 @@ async function connectToWhatsApp() {
       activeSocket = null;
       socketConnected = false;
       leadFlowRawSend = null;
+      if (PLATFORM === "telegram") {
+        const status = lastDisconnect?.error?.status;
+        if (status === 401) {
+          console.error("[Connection] TELEGRAM_BOT_TOKEN ditolak (401). Cek token dari @BotFather; tidak akan retry otomatis.");
+        } else {
+          scheduleReconnect("Telegram disconnected" + (status ? " (" + status + ")" : "") + (status === 409 ? " — ada proses lain yang memakai token bot yang sama" : ""));
+        }
+        return;
+      }
       const statusCode = lastDisconnect?.error instanceof Boom ? lastDisconnect.error.output?.statusCode : null;
       if (statusCode !== DisconnectReason.loggedOut) {
         scheduleReconnect("WhatsApp disconnected" + (statusCode ? " (" + statusCode + ")" : ""));
@@ -178,7 +210,8 @@ async function connectToWhatsApp() {
         clearTimeout(reconnectTimer);
         reconnectTimer = null;
       }
-      console.log(`Mantap! Bot WhatsApp (Hina Baileys) sudah aktif. Rute utama: ${getPrimaryRouteLabel()}`);
+      const botLabel = PLATFORM === "telegram" ? `Telegram (@${sock.user?.username || "hina"})` : "WhatsApp (Hina Baileys)";
+      console.log(`Mantap! Bot ${botLabel} sudah aktif. Rute utama: ${getPrimaryRouteLabel()}`);
       if (!isServicesStarted) {
         startReminderService(serviceSocket, reminders, saveDatabase);
         startProactiveMessaging(serviceSocket, userProfiles, saveDatabase);
@@ -219,13 +252,13 @@ async function connectToWhatsApp() {
 
       if (mediaDescriptor) {
         if (mediaDescriptor.kind === "audio") {
-          const buffer = await downloadBaileysMedia(mediaDescriptor.node, "audio");
+          const buffer = await downloadBaileysMedia(mediaDescriptor.node, "audio", sock);
           downloadedMedia = {
             data: buffer,
             mimetype: mediaDescriptor.mimetype,
           };
         } else if (mediaDescriptor.kind === "image") {
-          const buffer = await downloadBaileysMedia(mediaDescriptor.node, "image");
+          const buffer = await downloadBaileysMedia(mediaDescriptor.node, "image", sock);
           downloadedMedia = {
             data: buffer,
             mimetype: mediaDescriptor.mimetype,
@@ -702,7 +735,7 @@ loadDatabase();
 startLeadFlowGateway({
   takeover,getSocket:()=>activeSocket,isConnected:()=>socketConnected,
   sendApprovedMessage:async (jid,text)=>{
-    if(!socketConnected||!leadFlowRawSend)throw Error("WhatsApp disconnected");
+    if(!socketConnected||!leadFlowRawSend)throw Error(PLATFORM_LABEL+" disconnected");
     return leadFlowRawSend(jid,{text});
   }
 });
@@ -713,7 +746,7 @@ const muteSync = process.env.LEADFLOW_GATEWAY_TOKEN ? createMuteSync({takeover,t
 if(muteSync)muteSync.start();
 (async()=>{
   if(muteSync)try{await muteSync.pull();}catch(e){console.warn("[LeadFlow mute sync] Hina stays silent until the first successful sync:",e.message);}
-  await connectToWhatsApp();
+  await connectToPlatform();
 })().catch((error) => {
   console.error("[Connection] Initial connection failed:", error.message || error);
   scheduleReconnect("initial connection failed");
