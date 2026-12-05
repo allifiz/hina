@@ -470,7 +470,7 @@ function attachSocket(platform, sock, saveCreds) {
         const level = adultProfile.flirtLevel || 0;
         await replyText(sock, sender,
           enabled
-            ? `mode dewasa owner aktif (level ${level}/3). aku bisa lebih manja, blak-blakan, dan menggoda dengan adegan grafis. /adult off untuk matikan.`
+            ? `mode dewasa owner aktif (level ${level}/3${level < 3 ? ", /adult level 3 buat eksplisit penuh" : ""}). /adult off untuk matikan.`
             : "mode dewasa owner nonaktif. /adult on untuk menyalakan.");
         return;
       }
@@ -694,7 +694,8 @@ function attachSocket(platform, sock, saveCreds) {
       ];
 
       const generationStartedAt = Date.now();
-      const generationResult = await getReplyFromProviders(messages, userIntent, preferredProvider, textBody, userEmotion);
+      const adultActive = isOwner(sender) && !!profile.adultMode && !!profile.ageVerified18Plus && (profile.flirtLevel || 0) > 0;
+      const generationResult = await getReplyFromProviders(messages, userIntent, preferredProvider, textBody, userEmotion, { adult: adultActive });
       const rawReply = generationResult.rawReply;
       if (!rawReply) {
         console.info("[AI_METRIC]", JSON.stringify({status:"no_reply", latencyMs:Date.now()-generationStartedAt}));

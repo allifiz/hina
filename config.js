@@ -34,6 +34,11 @@ const NINEROUTER_AVAILABLE_MODELS = [
   NINEROUTER_MODEL,
 ].filter((model, index, models) => model && models.indexOf(model) === index);
 const TAVILY_API_KEY = getEnvValue("TAVILY_API_KEY");
+// Optional models tried first while the owner's adult mode is on (comma-separated).
+// Many default models soften or refuse explicit roleplay; point these at models that allow it.
+const splitModels = (value) => value.split(",").map((model) => model.trim()).filter(Boolean);
+const NINEROUTER_ADULT_MODELS = splitModels(getEnvValue("NINEROUTER_ADULT_MODELS"));
+const OPENROUTER_ADULT_MODELS = splitModels(getEnvValue("OPENROUTER_ADULT_MODELS"));
 
 // Local llama.cpp / OpenAI-compatible server
 const LOCAL_MODEL_ENABLED = getEnvValue("LOCAL_MODEL_ENABLED").toLowerCase() !== "false";
@@ -148,6 +153,8 @@ module.exports = {
   NINEROUTER_FALLBACK_MODELS,
   NINEROUTER_AVAILABLE_MODELS,
   TAVILY_API_KEY,
+  NINEROUTER_ADULT_MODELS,
+  OPENROUTER_ADULT_MODELS,
   // Local model
   LOCAL_MODEL_ENABLED,
   LOCAL_MODEL_BASE_URL,

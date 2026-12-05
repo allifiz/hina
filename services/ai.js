@@ -9,6 +9,8 @@ const {
   QWEN_AVAILABLE_MODELS,
   QWEN_MODEL_SMART,
   QWEN_MODEL_FALLBACK,
+  NINEROUTER_ADULT_MODELS,
+  OPENROUTER_ADULT_MODELS,
 } = require("../config");
 const { extractTextContent, shouldSwitchModel, buildCompletionPayload } = require("../utils");
 
@@ -130,7 +132,26 @@ function getQwenModelOrder(text, userIntent, userEmotion) {
   return orderedModels.filter(isTextChatModel).filter((model, index, models) => models.indexOf(model) === index);
 }
 
-function getProviderCandidatesForRoute(preferredProvider, text, userIntent, userEmotion) {
+// Adult-mode models go first; the normal chain stays behind them as fallback.
+function getAdultProviders() {
+  const providers = [];
+  if (nineRouterClient && NINEROUTER_ADULT_MODELS.length) {
+    // Same name as the normal 9Router route so cooldowns and the minimal payload apply.
+    providers.push({ name: "ninerouter", label: "9Router (adult)", client: nineRouterClient, models: NINEROUTER_ADULT_MODELS });
+  }
+  if (openRouterClient && OPENROUTER_ADULT_MODELS.length) {
+    providers.push({ name: "openrouter-adult", label: "OpenRouter (adult)", client: openRouterClient, models: OPENROUTER_ADULT_MODELS });
+  }
+  return providers;
+}
+
+function getProviderCandidatesForRoute(preferredProvider, text, userIntent, userEmotion, options = {}) {
+  const adult = options.adult ? getAdultProviders() : [];
+  const routed = getNormalProviderCandidates(preferredProvider, text, userIntent, userEmotion);
+  return [...adult, ...routed];
+}
+
+function getNormalProviderCandidates(preferredProvider, text, userIntent, userEmotion) {
   const providers = getProviderCandidates().map((provider) =>
     provider.name !== "qwen"
       ? provider
@@ -200,8 +221,8 @@ function getModelCooldownMs(error) {
   return 0;
 }
 
-async function getReplyFromProviders(messages, userIntent, preferredProvider, rawUserText, userEmotion) {
-  const providers = getProviderCandidatesForRoute(preferredProvider, rawUserText, userIntent, userEmotion);
+async function getReplyFromProviders(messages, userIntent, preferredProvider, rawUserText, userEmotion, options = {}) {
+  const providers = getProviderCandidatesForRoute(preferredProvider, rawUserText, userIntent, userEmotion, options);
   const failures = [];
   for (const provider of providers) {
     const startIndex = provider.name === "ninerouter" ? 0 : (providerState[provider.name] || 0);
@@ -215,6 +236,8 @@ async function getReplyFromProviders(messages, userIntent, preferredProvider, ra
       }
       try {
         const payload = buildPayloadForProvider(provider, currentModel, messages, userIntent);
+        // Intimate scenes need room; the normal 80-160 token cap cuts them off mid-scene.
+        if (options.adult && payload.max_tokens) payload.max_tokens = Math.max(payload.max_tokens, 1200);
         const response = await provider.client.chat.completions.create(payload);
         const rawReply = extractTextContent(response?.choices?.[0]?.message?.content);
         if (!rawReply) {
@@ -268,6 +291,7 @@ async function getReplyFromProviders(messages, userIntent, preferredProvider, ra
 }
 
 module.exports = {
+  getProviderCandidatesForRoute,
   getProviderCandidates,
   getPrimaryRouteLabel,
   selectReasoningRoute,

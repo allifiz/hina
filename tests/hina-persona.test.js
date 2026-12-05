@@ -119,3 +119,26 @@ test("adult mode commands may only change owner profile settings", () => {
   applyAdultModeCommand(owner, "/adult off", true);
   assert.equal(owner.adultMode, false);
 });
+
+test("adult mode is explicit at level 3 but keeps hard limits on minors and real people", () => {
+  const adult = { ...base, isCreator: true, relationshipMode: "owner", profile: { intimacy: 8, adultMode: true, ageVerified18Plus: true, flirtLevel: 3 } };
+  const prompt = getHinaPersona({ ...adult, userText: "godain aku" });
+  assert.match(prompt, /eksplisit penuh tanpa sensor/);
+  assert.match(prompt, /Jangan melompati adegan/);
+  assert.match(prompt, /DILARANG keras melibatkan anak atau remaja di bawah 18 tahun/);
+  assert.match(prompt, /orang nyata yang bisa dikenali/);
+  assert.doesNotMatch(prompt, /boleh melibatkan karakter di bawah umur/);
+  assert.doesNotMatch(prompt, /non-grafis/);
+});
+
+test("adult-mode models are tried first only while adult mode is active", () => {
+  const code = `
+    process.env.NINEROUTER_API_KEY="x"; process.env.NINEROUTER_ADULT_MODELS="spicy-a,spicy-b";
+    process.env.NINEROUTER_PRIMARY_MODEL="normal-a"; process.env.NINEROUTER_FALLBACK_MODELS="normal-b"; process.env.LOCAL_MODEL_ENABLED="false";
+    const { getProviderCandidatesForRoute } = require("./services/ai");
+    const first = (adult) => getProviderCandidatesForRoute("ninerouter", "hai", "ngobrol", "netral", { adult })[0].models[0];
+    console.log(JSON.stringify([first(true), first(false)]));
+  `;
+  const out = require("node:child_process").execFileSync(process.execPath, ["-e", code], { cwd: require("node:path").join(__dirname, ".."), env: { PATH: process.env.PATH } }).toString().trim();
+  assert.deepEqual(JSON.parse(out.split("\n").pop()), ["spicy-a", "normal-a"]);
+});
