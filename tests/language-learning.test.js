@@ -18,10 +18,11 @@ function setup(t){
  return file;
 }
 const NOW=Date.parse("2026-11-14T05:00:00Z");
-test("Sundanese anchor lexicon has correct cultural context",()=>{
- assert.ok(BASE_LEXICON.some(t=>t.term==="teh" && t.meaning.includes("penanda")));
- assert.ok(BASE_LEXICON.some(t=>t.term==="atuh"));
- assert.ok(BASE_LEXICON.some(t=>t.term==="naha"));
+test("anchor lexicon is everyday informal Indonesian without regional words",()=>{
+ assert.ok(BASE_LEXICON.some(t=>t.term==="sih"));
+ assert.ok(BASE_LEXICON.some(t=>t.term==="mager"));
+ for(const banned of ["teh","atuh","naha","naon","euy","punten","kumaha","hatur nuhun"])
+  assert.ok(!BASE_LEXICON.some(t=>t.term===banned),banned);
 });
 test("manual teaching persists across restart and stays private to sender",t=>{
  const file=setup(t);

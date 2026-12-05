@@ -20,7 +20,7 @@ function researchQuery(project){
     watercolor:"watercolor painting wet on wet pigments techniques educational resources",
     moon:"moon phases astronomy NASA lunar phases guide",
     music:"music theory melody rhythm introductory guide",
-    language:"Sundanese language particles usage linguistic research",
+    language:"Indonesian colloquial slang discourse particles linguistic research",
   };
   // Known topic seed only, not user-submitted arbitrary URLs or prompts.
   return seeds[project.interest]||"";

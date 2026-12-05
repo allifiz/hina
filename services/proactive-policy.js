@@ -11,7 +11,7 @@ const SAMPLES={
  watercolor:"tadi kepikiran soal warna cat air. menurut kamu warna yang paling bikin tenang apa?",
  moon:"eh, kamu pernah ngerasa kalau bulan bikin suasana malam beda banget gak?",
  music:"aku lagi kepikiran kenapa ada lagu yang gampang banget nyangkut di kepala wkwk",
- language:"aku baru kepikiran, lucu juga ya gimana kata 'teh' bisa beda rasanya tergantung kalimat",
+ language:"aku baru kepikiran, lucu juga ya gimana kata 'sih' bisa beda rasanya tergantung kalimat",
 };
 
 function eligibleForProactive(profile,now=Date.now()) {
@@ -38,7 +38,7 @@ function chooseProactiveMessage(life,now=Date.now(),profile={}) {
   const recent=(life?.experiences||[]).filter(e=>e&&e.id&&REASONS.includes(e.interest)&&Number.isFinite(e.at)&&now-e.at<=3*DAY&&e.at<=now&&!seen.has(e.id)).slice(-12);
   if(!recent.length) return null;
   const topic=String(profile.lastTopic||"").toLowerCase();
-  const hints={watercolor:/lukis|cat air|warna/,moon:/bulan|langit/,music:/musik|lagu/,language:/bahasa|sunda/};
+  const hints={watercolor:/lukis|cat air|warna/,moon:/bulan|langit/,music:/musik|lagu/,language:/bahasa|slang|gaul/};
   // Only generic fictional interests, never owner project contents or private chat.
   const ranked=recent.map(e=>({e,score:(hints[e.interest].test(topic)?2:0)+(e.interest!==profile.lastProactiveInterest?1:0)}))
     .sort((a,b)=>b.score-a.score||b.e.at-a.e.at);

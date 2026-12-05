@@ -10,7 +10,7 @@ const GOALS = Object.freeze({
   watercolor: {title:"memahami teknik dan suasana lukisan cat air", intention:"pelan-pelan belajar warna, tekstur, dan komposisi"},
   moon: {title:"mengembangkan pemahaman tentang bulan dan langit malam", intention:"mencatat rasa penasaran dan gagasan tentang langit malam"},
   music: {title:"mengenali selera serta nuansa musik", intention:"memahami apa yang bikin sebuah lagu terasa berkesan"},
-  language: {title:"mengembangkan ekspresi Sunda-Indonesia yang natural", intention:"memahami pemakaian kata dalam percakapan santai"},
+  language: {title:"mengembangkan ekspresi chat Indonesia yang natural", intention:"memahami pemakaian kata dalam percakapan santai"},
 });
 function isoWeekKey(at) {
   const {dateKey}=getWibClock(at);

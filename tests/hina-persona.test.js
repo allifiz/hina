@@ -178,3 +178,9 @@ test("level 4 adds hardcore play with a safeword and keeps the hard limits", () 
   assert.match(hard, /DILARANG keras melibatkan anak/);
   assert.doesNotMatch(getAdultContext({ ...owner, flirtLevel: 3 }, true), /HARDCORE \(LEVEL 4\)/);
 });
+
+test("persona asks for informal Indonesian and bans regional-language words", () => {
+  const p = getHinaPersona({ ...base, userText: "halo" });
+  assert.match(p, /JANGAN memakai kata bahasa daerah/);
+  assert.doesNotMatch(p, /sisipkan Sunda/);
+});

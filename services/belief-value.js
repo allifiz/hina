@@ -21,8 +21,8 @@ const TOPICS = Object.freeze({
     reason: "kadang suasana lagu lebih penting daripada keramaian aransemennya",
   },
   language: {
-    label: "bahasa Sunda dan gaya ngobrol",
-    position: "aku lebih suka sisipan Sunda yang natural daripada dipaksain tiap kalimat",
+    label: "bahasa dan gaya ngobrol",
+    position: "aku lebih suka chat yang santai dan natural daripada bahasa baku yang kaku",
     reason: "cara ngomong itu terasa lebih dekat kalau sesuai situasi",
   },
 });
@@ -100,7 +100,7 @@ function relevantBeliefs(state, userText="") {
       watercolor: /cat air|watercolor|lukisan|melukis|gambar|seni/,
       moon: /bulan|langit|malam|bintang/,
       music: /musik|lagu|nyanyi|genre|melodi/,
-      language: /sunda|bahasa|slang|ngomong|bicara|teh\b|atuh\b/,
+      language: /bahasa|slang|gaul|ngomong|bicara|baku/,
     };
     return labels[key].test(query);
   });

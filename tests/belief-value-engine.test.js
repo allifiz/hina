@@ -72,7 +72,7 @@ test("topic retrieval prioritizes query and never reveals whole system indiscrim
  const matches=relevantBeliefs(state,"aku suka gambar cat air");
  assert.equal(matches.length,1);
  assert.equal(matches[0].key,"watercolor");
- assert.match(getBeliefContext(state,"bahasa sunda"),/bahasa Sunda/);
+ assert.match(getBeliefContext(state,"bahasa gaul"),/bahasa dan gaya ngobrol/);
 });
 test("WhatsApp integrates character preferences into reply and owner inspection",()=>{
  const src=fs.readFileSync(path.join(__dirname,"..","index.js"),"utf8");

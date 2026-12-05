@@ -532,7 +532,7 @@ function attachSocket(platform, sock, saveCreds) {
           const result = parts.length >= 2 && parts.length <= 3
             ? confirmCandidate(sender, parts[0], parts[1], parts[2] || "")
             : {ok:false};
-          response = result.ok ? "oalah, sekarang aku ngerti " + result.term + ". makasih udah jelasin atuh"
+          response = result.ok ? "oalah, sekarang aku ngerti " + result.term + ". makasih udah jelasin yaa"
             : "kata itu belum ada di daftar kandidat, atau artinya belum jelas. cek /bahasa kandidat dulu.";
         } else if (commandLower === "/bahasa kandidat") {
           const items = listPending(sender);

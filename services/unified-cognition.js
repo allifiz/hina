@@ -46,7 +46,7 @@ function composeCognitiveContext({adult="",persona="",temporal="",life="",emotio
   ["episodes",episodes,1100],
   ["chatMemory",chatMemory,1400],
   ["research",research,850],
-  ["life",life, /(?:lagi apa|ngapain|aktivitas|lukis|cat air|bulan|langit|musik|lagu|sunda|proyek|belajar|pendapat|minat|hobi|suka|tujuan|prinsip)/i.test(userText) ? 4200 : 2300],
+  ["life",life, /(?:lagi apa|ngapain|aktivitas|lukis|cat air|bulan|langit|musik|lagu|bahasa|slang|proyek|belajar|pendapat|minat|hobi|suka|tujuan|prinsip)/i.test(userText) ? 4200 : 2300],
   ["language",language,1000],
   ["expression",expression,950],
  ];

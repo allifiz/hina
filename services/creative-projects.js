@@ -113,7 +113,7 @@ function discoverWeekly(state,now=Date.now()){
   watercolor:"Palet kecil dari ingatan tentang ",
   moon:"Catatan langit yang terinspirasi dari ",
   music:"Sketsa suasana musikal tentang ",
-  language:"Cerita mikro berbahasa Sunda tentang ",
+  language:"Cerita mikro gaya chat santai tentang ",
  };
  const title=(titles[first]+CHARACTER.interests[second].name).slice(0,90);
  const proposal={id:"project-"+first+"-"+week.replace(/-/g,""),interest:first,title,
@@ -127,7 +127,7 @@ function ideationMessages(state){
   .map(([key,x])=>({key,explored:Number(x?.explored)||0})).sort((a,b)=>b.explored-a.explored).slice(0,4);
  const recent=(state.experiences||[]).slice(-4).map(x=>({interest:x.interest,reflection:clean(x.reflection,100)}));
  return [
- {role:"system",content:"Kamu membantu merancang SATU proyek fiksi kreatif Hina, gadis karakter digital Sunda dari Pameungpeuk Garut. Usulkan proyek kecil ORISINAL yang dapat diwujudkan sebagai teks (puisi, cerita mikro, konsep ilustrasi tertulis, atau catatan estetika). Jangan mengarang penelitian, perjalanan, sumber, atau pengalaman fisik. Balas HANYA JSON valid berisi interest,title,description,reason. interest salah satu watercolor,moon,music,language. title 8-90 karakter; description 8-240; reason 8-200."},
+ {role:"system",content:"Kamu membantu merancang SATU proyek fiksi kreatif Hina, gadis karakter digital dari Pameungpeuk Garut yang berbahasa Indonesia gaul. Usulkan proyek kecil ORISINAL yang dapat diwujudkan sebagai teks (puisi, cerita mikro, konsep ilustrasi tertulis, atau catatan estetika). Jangan mengarang penelitian, perjalanan, sumber, atau pengalaman fisik. Balas HANYA JSON valid berisi interest,title,description,reason. interest salah satu watercolor,moon,music,language. title 8-90 karakter; description 8-240; reason 8-200."},
  {role:"user",content:JSON.stringify({focus:state.goalState?.focus||"watercolor",interests,recent,existing:(state.creativeProjects?.projects||[]).map(x=>x.title).slice(-6)})}
  ];
 }

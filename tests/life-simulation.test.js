@@ -22,11 +22,12 @@ function tempFile(t) {
 
 const WIB_0800 = Date.parse("2026-11-14T01:00:00Z");
 
-test("character core is stable and anchored in Garut and Sunda identity", () => {
+test("character core is stable, from Garut, and speaks informal Indonesian only", () => {
   assert.equal(CHARACTER.name, "Hina");
   assert.equal(CHARACTER.age, 21);
   assert.match(CHARACTER.origin, /Pameungpeuk, Garut/);
-  assert.match(CHARACTER.language, /Sunda Garut/);
+  assert.match(CHARACTER.language, /Bahasa Indonesia gaul/);
+  assert.match(CHARACTER.language, /Tanpa kata bahasa daerah/);
   assert.ok(CHARACTER.values.length >= 3);
 });
 

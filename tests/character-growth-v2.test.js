@@ -94,7 +94,7 @@ test("decision engine gets a modest priority for active goal without hardcoding 
  state.goalState.focus="language";
  const result=chooseActivity(state,"2026-11-14",0);
  assert.ok(CHARACTER.interests[result.key]);
- assert.match(getGoalSummary(state),/Fokus: mengembangkan ekspresi Sunda-Indonesia/);
+ assert.match(getGoalSummary(state),/Fokus: mengembangkan ekspresi chat Indonesia/);
 });
 test("WhatsApp exposes /goals and includes goal state in life context",()=>{
  const handler=fs.readFileSync(path.join(__dirname,"..","index.js"),"utf8");
