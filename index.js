@@ -458,8 +458,8 @@ function attachSocket(platform, sock, saveCreds) {
           await replyText(sock, sender, "pengaturan gaya dewasa ini khusus owner ya.");
           return;
         }
-        if (!/^\/adult\s+(?:on|off|18\+|status|level\s+[0-3])$/.test(lowerMsg)) {
-          await replyText(sock, sender, "pakai /adult on, /adult off, /adult level 0-3, atau /adult status.");
+        if (!/^\/adult\s+(?:on|off|18\+|status|level\s+[0-4])$/.test(lowerMsg)) {
+          await replyText(sock, sender, "pakai /adult on, /adult off, /adult level 0-4, atau /adult status.");
           return;
         }
         const adultProfile = updateUserProfile(
@@ -470,7 +470,7 @@ function attachSocket(platform, sock, saveCreds) {
         const level = adultProfile.flirtLevel || 0;
         await replyText(sock, sender,
           enabled
-            ? `mode dewasa owner aktif (level ${level}/3${level < 3 ? ", /adult level 3 buat eksplisit penuh" : ""}). /adult off untuk matikan.`
+            ? `mode dewasa owner aktif (level ${level}/4${level < 3 ? ", /adult level 3 buat eksplisit penuh" : level === 3 ? ", /adult level 4 buat hardcore" : `, kata aman: ${require("./services/persona").getSafeword()}`}). /adult off untuk matikan.`
             : "mode dewasa owner nonaktif. /adult on untuk menyalakan.");
         return;
       }

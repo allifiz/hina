@@ -100,7 +100,7 @@ test("owner-only clingy personality is contextual and absent from other contacts
 test("owner adult style requires owner and age verification", () => {
   const adult = { ...base, isCreator: true, relationshipMode: "owner", profile: { intimacy: 8, adultMode: true, ageVerified18Plus: true, flirtLevel: 3 } };
   const { getAdultContext, isAdultActive } = require("../services/persona");
-  assert.match(getHinaPersona({ ...adult, userText: "godain aku" }), /Mode dewasa owner AKTIF level 3\/3/);
+  assert.match(getHinaPersona({ ...adult, userText: "godain aku" }), /Mode dewasa owner AKTIF level 3\/4/);
   assert.match(getAdultContext(adult.profile, true), /MODE DEWASA KHUSUS OWNER AKTIF/);
   assert.match(getAdultContext(adult.profile, true), /bahasa lebih berani/);
   assert.equal(isAdultActive(adult.profile, true), true);
@@ -158,4 +158,22 @@ test("full persona and the adult block reach the model, with the adult block las
   assert.match(prompt, /FORMAT OUTPUT/);
   assert.ok(prompt.trimEnd().endsWith(adult.trimEnd()), "adult block must close the prompt");
   assert.doesNotMatch(prompt.slice(0, prompt.indexOf("MODE DEWASA KHUSUS")), /bagian konteks dipersingkat\][\s\S]*PERAN UTAMA/);
+});
+
+test("level 4 adds hardcore play with a safeword and keeps the hard limits", () => {
+  const { getAdultContext, MAX_ADULT_LEVEL } = require("../services/persona");
+  const { applyAdultModeCommand } = require("../services/database");
+  assert.equal(MAX_ADULT_LEVEL, 4);
+  const owner = { adultMode: false, ageVerified18Plus: false, flirtLevel: 0 };
+  applyAdultModeCommand(owner, "/adult on", true);
+  applyAdultModeCommand(owner, "/adult level 4", true);
+  assert.equal(owner.flirtLevel, 4);
+  const hard = getAdultContext(owner, true);
+  assert.match(hard, /HARDCORE \(LEVEL 4\)/);
+  assert.match(hard, /BDSM/);
+  assert.match(hard, /Ronde panjang/);
+  assert.match(hard, /Kata aman: "merah"/);
+  assert.match(hard, /tidak ada luka serius/);
+  assert.match(hard, /DILARANG keras melibatkan anak/);
+  assert.doesNotMatch(getAdultContext({ ...owner, flirtLevel: 3 }, true), /HARDCORE \(LEVEL 4\)/);
 });

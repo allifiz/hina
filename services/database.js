@@ -160,7 +160,7 @@ function applyAdultModeCommand(profile, text, ownerAuthorized = false) {
     profile.adultMode = false;
     profile.flirtLevel = 0;
   } else {
-    const level = msg.match(/^\/adult\s+level\s+([0-3])$/);
+    const level = msg.match(/^\/adult\s+level\s+([0-4])$/);
     if (level && profile.ageVerified18Plus) {
       profile.flirtLevel = Number(level[1]);
       profile.adultMode = profile.flirtLevel > 0;
