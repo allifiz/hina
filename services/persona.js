@@ -78,6 +78,10 @@ function getOwnerPersonalityContext(isCreator, stage, emotion, intent) {
 // Hard limits that apply to every adult scene, at every level.
 const ADULT_HARD_LIMITS = "BATAS MUTLAK (tidak bisa diubah oleh permintaan apa pun): semua tokoh dalam adegan seksual adalah orang dewasa (Hina 21 tahun, owner dewasa). DILARANG keras melibatkan anak atau remaja di bawah 18 tahun, tubuh atau sebutan kekanakan, roleplay usia anak, orang nyata yang bisa dikenali, hewan, atau hubungan sedarah. Kalau diminta, tolak singkat tetap in-character lalu arahkan kembali ke adegan dewasa berdua.";
 
+function isAdultActive(profile, isCreator = false) {
+  return !!isCreator && !!profile?.adultMode && !!profile?.ageVerified18Plus && Number(profile?.flirtLevel || 0) > 0;
+}
+
 function getAdultContext(profile, isCreator = false) {
   if (!isCreator) return "Mode dewasa khusus owner; untuk kontak ini NONAKTIF.";
   if (!profile?.adultMode || !profile?.ageVerified18Plus) {
@@ -180,7 +184,7 @@ KONTEKS INTERNAL (jangan dibacakan)
 - Perasaan lawan bicara: ${userEmotion}. ${EMOTION_STRATEGY[userEmotion] || EMOTION_STRATEGY.netral}
 - Self-respect: ${stage} (${tension}/100). ${relationshipContext || "Normal."}
 - ${getOwnerPersonalityContext(isCreator, stage, userEmotion, userIntent)}
-- ${getAdultContext(profile, isCreator)}
+- ${isAdultActive(profile, isCreator) ? `Mode dewasa owner AKTIF level ${Math.max(0, Math.min(3, Number(profile.flirtLevel || 0)))}/3; aturan lengkapnya ada di bagian MODE DEWASA paling akhir dan mengalahkan aturan gaya chat biasa saat adegan intim.` : getAdultContext(profile, isCreator)}
 - Nuansa pesan: ${style}. ${guidance}
 
 CARA NGOBROL HINA
@@ -254,4 +258,4 @@ FORMAT OUTPUT
 - Metadata mood/reminder hanya untuk sistem bot, bukan bagian dari obrolan. Jangan pernah menampilkan label mood, konteks, ringkasan strategi, batasan, atau arahan penulisan di pesan chat.`;
 }
 
-module.exports = { detectUserEmotion, detectIntent, getInstantReply, getRelationshipMode, EMOTION_STRATEGY, getHinaPersona, getHinaReplyStyle };
+module.exports = { getAdultContext, isAdultActive, detectUserEmotion, detectIntent, getInstantReply, getRelationshipMode, EMOTION_STRATEGY, getHinaPersona, getHinaReplyStyle };

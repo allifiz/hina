@@ -99,12 +99,16 @@ test("owner-only clingy personality is contextual and absent from other contacts
 
 test("owner adult style requires owner and age verification", () => {
   const adult = { ...base, isCreator: true, relationshipMode: "owner", profile: { intimacy: 8, adultMode: true, ageVerified18Plus: true, flirtLevel: 3 } };
-  const prompt = getHinaPersona({ ...adult, userText: "godain aku" });
-  assert.match(prompt, /MODE DEWASA KHUSUS OWNER AKTIF/);
-  assert.match(prompt, /bahasa lebih berani/);
-  assert.doesNotMatch(getHinaPersona({ ...adult, isCreator: false }), /MODE DEWASA KHUSUS OWNER AKTIF/);
-  assert.doesNotMatch(getHinaPersona({ ...adult, profile: { ...adult.profile, adultMode: false } }), /MODE DEWASA KHUSUS OWNER AKTIF/);
-  assert.doesNotMatch(getHinaPersona({ ...adult, profile: { ...adult.profile, ageVerified18Plus: false } }), /MODE DEWASA KHUSUS OWNER AKTIF/);
+  const { getAdultContext, isAdultActive } = require("../services/persona");
+  assert.match(getHinaPersona({ ...adult, userText: "godain aku" }), /Mode dewasa owner AKTIF level 3\/3/);
+  assert.match(getAdultContext(adult.profile, true), /MODE DEWASA KHUSUS OWNER AKTIF/);
+  assert.match(getAdultContext(adult.profile, true), /bahasa lebih berani/);
+  assert.equal(isAdultActive(adult.profile, true), true);
+  assert.equal(isAdultActive(adult.profile, false), false);
+  assert.equal(isAdultActive({ ...adult.profile, adultMode: false }, true), false);
+  assert.equal(isAdultActive({ ...adult.profile, ageVerified18Plus: false }, true), false);
+  assert.doesNotMatch(getAdultContext(adult.profile, false), /MODE DEWASA KHUSUS OWNER AKTIF/);
+  assert.doesNotMatch(getHinaPersona({ ...adult, isCreator: false }), /Mode dewasa owner AKTIF/);
 });
 
 test("adult mode commands may only change owner profile settings", () => {
@@ -122,7 +126,7 @@ test("adult mode commands may only change owner profile settings", () => {
 
 test("adult mode is explicit at level 3 but keeps hard limits on minors and real people", () => {
   const adult = { ...base, isCreator: true, relationshipMode: "owner", profile: { intimacy: 8, adultMode: true, ageVerified18Plus: true, flirtLevel: 3 } };
-  const prompt = getHinaPersona({ ...adult, userText: "godain aku" });
+  const prompt = require("../services/persona").getAdultContext(adult.profile, true);
   assert.match(prompt, /eksplisit penuh tanpa sensor/);
   assert.match(prompt, /Jangan melompati adegan/);
   assert.match(prompt, /DILARANG keras melibatkan anak atau remaja di bawah 18 tahun/);
@@ -141,4 +145,17 @@ test("adult-mode models are tried first only while adult mode is active", () => 
   `;
   const out = require("node:child_process").execFileSync(process.execPath, ["-e", code], { cwd: require("node:path").join(__dirname, ".."), env: { PATH: process.env.PATH } }).toString().trim();
   assert.deepEqual(JSON.parse(out.split("\n").pop()), ["spicy-a", "normal-a"]);
+});
+
+test("full persona and the adult block reach the model, with the adult block last", () => {
+  const { composeCognitiveContext } = require("../services/unified-cognition");
+  const { getAdultContext } = require("../services/persona");
+  const profile = { intimacy: 9, adultMode: true, ageVerified18Plus: true, flirtLevel: 3 };
+  const persona = getHinaPersona({ ...base, isCreator: true, userName: "Allif", relationshipMode: "owner", profile, userText: "sini" });
+  const adult = getAdultContext(profile, true);
+  const prompt = composeCognitiveContext({ adult, persona, life: "l".repeat(20000), chatMemory: "m".repeat(5000) });
+  assert.match(prompt, /FORMAT ROLEPLAY/);
+  assert.match(prompt, /FORMAT OUTPUT/);
+  assert.ok(prompt.trimEnd().endsWith(adult.trimEnd()), "adult block must close the prompt");
+  assert.doesNotMatch(prompt.slice(0, prompt.indexOf("MODE DEWASA KHUSUS")), /bagian konteks dipersingkat\][\s\S]*PERAN UTAMA/);
 });

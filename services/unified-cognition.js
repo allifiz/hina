@@ -1,7 +1,8 @@
 // Unified Cognitive & Decision Engine V2.1.
 // Pure orchestration: establishes provenance, policy and bounded context
 // before provider generation; does not pretend to be autonomous consciousness.
-const MAX_CONTEXT=16000;
+// Roomy enough for the full roleplay persona; modern chat models take far more.
+const MAX_CONTEXT=32000;
 const {socialDecision}=require("./social-intelligence");
 const {capabilityContext}=require("./capability-grounding");
 function cognitionDecision({userText="",userEmotion="netral",relationshipState={},intent="",hasResearch=false}={}){
@@ -16,7 +17,7 @@ function cognitionDecision({userText="",userEmotion="netral",relationshipState={
   social:socialDecision({userText,userEmotion,intent,relationshipState}),
  };
 }
-function composeCognitiveContext({persona="",temporal="",life="",emotion="",expression="",
+function composeCognitiveContext({adult="",persona="",temporal="",life="",emotion="",expression="",
  language="",chatMemory="",episodes="",research="",conversation="",hasResearch=false,userText="",userEmotion="netral",
  relationshipState={},intent=""}={}){
  const decision=cognitionDecision({userText,userEmotion,relationshipState,intent,hasResearch:hasResearch||!!research});
@@ -38,7 +39,7 @@ function composeCognitiveContext({persona="",temporal="",life="",emotion="",expr
   ["capability",capabilityContext({chatMemory,episodes,hasResearch}),1100],
   ["social",decision.social.guidance,950],
   ["conversation",conversation,950],
-  ["persona",persona,6500],
+  ["persona",persona,16000],
   ["temporal",temporal,900],
   ["emotion",emotion,700],
   ["episodes",episodes,1100],
@@ -48,7 +49,10 @@ function composeCognitiveContext({persona="",temporal="",life="",emotion="",expr
   ["language",language,1000],
   ["expression",expression,950],
  ];
- let remaining=MAX_CONTEXT,output="";
+ // The adult-scene block goes last (models weigh the end of the prompt most)
+ // and its space is reserved so other pieces can never squeeze it out.
+ const adultBlock=adult?"\n\n"+String(adult).slice(0,5000):"";
+ let remaining=MAX_CONTEXT-adultBlock.length,output="";
  for(const [name,content,cap] of pieces){
   if(remaining<70)break;
   const text=String(content||"");
@@ -60,6 +64,6 @@ function composeCognitiveContext({persona="",temporal="",life="",emotion="",expr
    remaining=0;
   }else{output+=segment;remaining-=segment.length;}
  }
- return output.trim();
+ return (output+adultBlock).trim();
 }
 module.exports={MAX_CONTEXT,cognitionDecision,composeCognitiveContext};

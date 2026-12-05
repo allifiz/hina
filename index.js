@@ -80,7 +80,7 @@ const {
 const { downloadBaileysMedia, transcribeAudioWithQwen, analyzeIncomingImage, generateImageWithQwen } = require("./services/media");
 
 // Persona & Intent
-const { detectUserEmotion, detectIntent, getInstantReply, getRelationshipMode, getHinaPersona } = require("./services/persona");
+const { detectUserEmotion, detectIntent, getInstantReply, getRelationshipMode, getHinaPersona, getAdultContext, isAdultActive } = require("./services/persona");
 const { updateRelationshipState, getRelationshipContext, shouldUseInstantReply } = require("./services/relationship");
 const { getHinaReplyStyle } = require("./services/persona");
 const { updateEmotion, getEmotionalContext, getEmotionalSummary } = require("./services/emotional-continuity");
@@ -674,6 +674,7 @@ function attachSocket(platform, sock, saveCreds) {
         {
           role: "system",
           content: composeCognitiveContext({
+              adult:isAdultActive(profile,isOwner(sender))?getAdultContext(profile,true):"",
               persona:getHinaPersona({
                 currentMood:moodForPrompt,userName,isCreator:isOwner(sender),
                 userEmotion,userIntent,userText:textBody,timeContext:getTimeContext(),
@@ -694,7 +695,7 @@ function attachSocket(platform, sock, saveCreds) {
       ];
 
       const generationStartedAt = Date.now();
-      const adultActive = isOwner(sender) && !!profile.adultMode && !!profile.ageVerified18Plus && (profile.flirtLevel || 0) > 0;
+      const adultActive = isAdultActive(profile, isOwner(sender));
       const generationResult = await getReplyFromProviders(messages, userIntent, preferredProvider, textBody, userEmotion, { adult: adultActive });
       const rawReply = generationResult.rawReply;
       if (!rawReply) {
